@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Poppy — Visual Content Board</title>
+<style>
+:root{
+  --purple:#7c5cff;
+  --purple-dark:#6a48e8;
+  --purple-soft:#efeaff;
+  --lavender:#e7e2fc;
+  --ink:#2b2b3a;
+  --grey:#8a8fa3;
+  --canvas:#edf0f5;
+  --card-shadow:0 4px 18px rgba(43,43,80,.10), 0 1px 3px rgba(43,43,80,.08);
+  --radius:12px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%; margin:0;}
+body{
+  font-family:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color:var(--ink); overflow:hidden; background:var(--canvas);
+}
+button{font-family:inherit; cursor:pointer;}
+.hidden{display:none !important;}
+
+/* ---------- Top bar ---------- */
+#topbar{
+  height:52px; background:#fff; display:flex; align-items:center;
+  justify-content:space-between; padding:0 14px; gap:10px;
+  border-bottom:1px solid #e3e6ee; position:relative; z-index:50;
+}
+.tb-left,.tb-right{display:flex; align-items:center; gap:10px; min-width:0;}
+.app-grid{font-size:19px; color:#5a5f75; padding:4px;}
+.wordmark{font-weight:800; font-size:19px; color:var(--purple); letter-spacing:-.3px;}
+#boardSelect{
+  font:inherit; font-size:13px; padding:6px 8px; border:1px solid #dcdfe9;
+  border-radius:8px; background:#f7f8fb; max-width:170px; color:var(--ink);
+}
+#boardName{
+  font:inherit; font-size:14px; font-weight:600; color:var(--purple-dark);
+  border:1px solid transparent; border-radius:8px; padding:6px 8px; min-width:60px; width:190px;
+  background:transparent;
+}
+#boardName:hover{border-color:#e0e3ee;}
+#boardName:focus{border-color:var(--purple); background:#fff; outline:none;}
+.tb-btn{
+  border:1px solid #dcdfe9; background:#fff; border-radius:9px;
+  padding:7px 12px; font-size:13px; font-weight:600; color:var(--ink);
+}
+.tb-btn:hover{border-color:var(--purple); color:var(--purple-dark);}
+.share-btn{background:var(--purple); border-color:var(--purple); color:#fff;}
+.share-btn:hover{background:var(--purple-dark); color:#fff;}
+.voice-btn{color:var(--purple-dark); border-color:#d9d0ff; background:var(--purple-soft);}
+.gem-chip{
+  font-size:12px; font-weight:700; color:var(--purple-dark);
+  background:var(--purple-soft); padding:6px 10px; border-radius:999px; white-space:nowrap;
+}
+.avatar{
+  width:30px; height:30px; border-radius:50%; background:var(--purple);
+  color:#fff; display:flex; align-items:center; justify-content:center;
+  font-weight:700; font-size:14px;
+}
+
+/* ---------- Left toolbar ---------- */
+#toolbar{
+  position:fixed; left:12px; top:70px; z-index:40; background:#fff;
+  border-radius:14px; box-shadow:var(--card-shadow); padding:8px 6px;
+  display:flex; flex-direction:column; gap:4px; align-items:center; width:52px;
+}
+#toolbar .tool{
+  width:40px; height:40px; border:none; border-radius:10px; background:transparent;
+  font-size:18px; display:flex; align-items:center; justify-content:center; color:#44465e;
+}
+#toolbar .tool:hover{background:var(--purple-soft); color:var(--purple-dark);}
+#toolbar .tool[data-tool="text"]{font-weight:800; font-size:19px;}
+.tool-hint{
+  writing-mode:vertical-rl; font-size:10px; color:var(--grey); padding:8px 0 4px;
+  letter-spacing:.02em; user-select:none;
+}
+
+/* ---------- Canvas / world ---------- */
+#canvas{position:fixed; inset:52px 0 0 0; overflow:hidden; touch-action:none;}
+#world{
+  position:absolute; left:0; top:0; width:8000px; height:8000px;
+  transform-origin:0 0;
+  background-image:radial-gradient(circle, #c6cbdd 1.2px, transparent 1.4px);
+  background-size:26px 26px;
+}
+#links{position:absolute; left:0; top:0; pointer-events:none; overflow:visible;}
+#links .link-g path{
+  fill:none; stroke:#9a8cf0; stroke-width:2.2; stroke-dasharray:2 7;
+  stroke-linecap:round; pointer-events:stroke; cursor:pointer;
+}
+#links .link-x{opacity:0; pointer-events:all; cursor:pointer;}
+#links .link-g:hover .link-x{opacity:1;}
+#links .link-x circle{fill:#e5484d;}
+#links .link-x text{fill:#fff; font-size:13px; font-weight:700; text-anchor:middle; pointer-events:none;}
+
+#zoomctl{
+  position:absolute; right:16px; bottom:16px; z-index:30; background:#fff;
+  border-radius:11px; box-shadow:var(--card-shadow); display:flex; overflow:hidden;
+}
+#zoomctl button{
+  width:38px; height:38px; border:none; background:#fff; font-size:17px; color:#44465e;
+}
+#zoomctl button:hover{background:var(--purple-soft);}
+#connectBanner{
+  position:absolute; left:50%; bottom:18px; transform:translateX(-50%); z-index:30;
+  background:var(--purple); color:#fff; font-size:13px; font-weight:600;
+  padding:9px 16px; border-radius:999px; box-shadow:var(--card-shadow);
+  max-width:92vw; text-align:center;
+}
+
+/* ---------- Groups ---------- */
+.group{
+  position:absolute; border-radius:14px; background:rgba(255,255,255,.45);
+  border:1.5px solid #d4d8e6; min-width:200px; min-height:160px;
+}
+.group-head{
+  height:34px; background:#262640; color:#fff; border-radius:13px 13px 0 0;
+  display:flex; align-items:center; gap:8px; padding:0 10px; cursor:grab;
+  font-size:12.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  touch-action:none; user-select:none;
+}
+.group-head input{
+  background:transparent; border:none; color:#fff; font:inherit; flex:1; min-width:0;
+  text-transform:uppercase; outline:none;
+}
+.group-head .card-x{position:static; color:#c9cbe0;}
+.group.selected{border-color:var(--purple); box-shadow:0 0 0 3px rgba(124,92,255,.25);}
+
+/* ---------- Cards ---------- */
+.card{
+  position:absolute; background:#fff; border-radius:var(--radius);
+  box-shadow:var(--card-shadow); display:flex; flex-direction:column; overflow:hidden;
+}
+.card.selected{box-shadow:0 0 0 3px rgba(124,92,255,.45), var(--card-shadow);}
+.card-head{
+  display:flex; align-items:center; gap:7px; padding:7px 9px; cursor:grab;
+  font-size:12.5px; font-weight:600; touch-action:none; user-select:none;
+  border-bottom:1px solid #eef0f5; min-height:32px;
+}
+.card-head .picon{font-size:14px; flex:none;}
+.card-head input.title{
+  flex:1; min-width:0; border:none; font:inherit; font-weight:600; color:var(--ink);
+  background:transparent; outline:none; padding:2px 0;
+}
+.card-x{
+  flex:none; border:none; background:transparent; color:#a6abc0; font-size:16px;
+  line-height:1; padding:2px 4px; border-radius:6px;
+}
+.card-x:hover{color:#e5484d; background:#fdecec;}
+.group-badge{
+  flex:none; font-size:10px; font-weight:700; color:var(--purple-dark);
+  background:var(--purple-soft); border-radius:999px; padding:2px 7px; max-width:110px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.card-body{flex:1; overflow:auto; padding:9px 10px; font-size:13px; line-height:1.5;}
+.card-body textarea{
+  width:100%; height:100%; min-height:70px; border:none; resize:none; font:inherit;
+  font-size:13px; line-height:1.5; outline:none; background:transparent; color:var(--ink);
+}
+.card-body .thumb{width:100%; border-radius:8px; display:block; margin-bottom:7px;}
+.card-body img.full{width:100%; height:100%; object-fit:cover; display:block;}
+.card .meta{font-size:11.5px; color:var(--grey); margin-top:4px; word-break:break-all;}
+.card .meta a{color:var(--purple-dark); text-decoration:none;}
+
+/* per-type header strips */
+.head-text{background:#e3edff;}
+.head-voice{background:#fbdcef;}
+.head-link-yt{background:#ffe3e0;}
+.head-link-tt{background:#e6e6ee;}
+.head-link-ig{background:#ffe6f2;}
+.head-link-web{background:#e2f4ea;}
+.head-chat{background:var(--lavender);}
+.head-voiceprofile{background:#fff1c9;}
+
+.card-voiceprofile{border:2px solid #f0c94a;}
+.wavebar{display:flex; align-items:flex-end; gap:2px; height:26px; margin:4px 0 8px;}
+.wavebar i{flex:1; background:#e563b8; border-radius:2px; opacity:.75;}
+.voice-controls{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
+.voice-controls button{
+  border:none; border-radius:999px; padding:6px 12px; font-size:12px; font-weight:700;
+  background:#e563b8; color:#fff;
+}
+.voice-controls button.recording{background:#e5484d; animation:pulse 1s infinite;}
+@keyframes pulse{50%{opacity:.55;}}
+.card audio{width:100%; height:32px;}
+
+/* ---------- Chat card ---------- */
+.card-chat{width:400px;}
+.chat-connect-row{display:flex; gap:6px; padding:7px 9px 0;}
+.connect-btn{
+  border:1.5px dashed #b7aaf5; background:#faf9ff; color:var(--purple-dark);
+  font-size:12px; font-weight:700; border-radius:999px; padding:5px 12px;
+}
+.connect-btn.active{background:var(--purple); color:#fff; border-style:solid; border-color:var(--purple);}
+.conn-count{font-size:11.5px; color:var(--grey); align-self:center;}
+.chat-messages{flex:1; overflow:auto; padding:9px 10px; display:flex; flex-direction:column; gap:8px;}
+.msg{max-width:92%; padding:8px 11px; border-radius:12px; font-size:13px; line-height:1.55; white-space:pre-wrap; word-break:break-word;}
+.msg.user{align-self:flex-end; background:var(--purple-soft); border-bottom-right-radius:4px;}
+.msg.ai{align-self:flex-start; background:#f4f5f9; border-bottom-left-radius:4px;}
+.msg.thinking{color:var(--grey); font-style:italic;}
+.msg.error{background:#fdecec; color:#a1272c;}
+.chat-chips{display:flex; flex-wrap:wrap; gap:5px; padding:0 9px 7px;}
+.chip{
+  border:none; background:var(--purple-soft); color:var(--purple-dark); font-size:11.5px;
+  font-weight:600; border-radius:999px; padding:5px 10px;
+}
+.chip:hover{background:#e0d6ff;}
+.chat-composer{display:flex; gap:7px; padding:8px 9px; border-top:1px solid #eef0f5;}
+.chat-composer textarea{
+  flex:1; border:1px solid #e0e3ee; border-radius:10px; padding:8px 10px; font:inherit;
+  font-size:13px; resize:none; height:38px; outline:none;
+}
+.chat-composer textarea:focus{border-color:var(--purple);}
+.send-btn{
+  width:38px; height:38px; border:none; border-radius:50%; background:var(--purple);
+  color:#fff; font-size:16px; flex:none; align-self:flex-end;
+}
+.send-btn:hover{background:var(--purple-dark);}
+.send-btn:disabled{opacity:.5;}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:100;
+  background:#262640; color:#fff; font-size:13px; font-weight:600;
+  padding:10px 18px; border-radius:999px; box-shadow:var(--card-shadow);
+  max-width:92vw; text-align:center;
+}
+
+@media (max-width:760px){
+  #boardName{width:110px;}
+  #boardSelect{max-width:110px;}
+  .tool-hint{display:none;}
+  .voice-btn{display:none;}
+  .card-chat{width:330px;}
+}
+
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<header id="topbar">
+  <div class="tb-left">
+    <span class="app-grid" title="Boards">▦</span>
+    <span class="wordmark">Poppy</span>
+    <select id="boardSelect" title="Switch board"></select>
+    <input id="boardName" title="Board name" spellcheck="false" />
+    <button id="btnNewBoard" class="tb-btn">+ New board</button>
+  </div>
+  <div class="tb-right">
+    <button id="btnVoice" class="tb-btn voice-btn" title="Analyse the My Voice group">✦ Describe my voice</button>
+    <button id="btnKey" class="tb-btn" title="Set your free Gemini AI key">🔑 AI Setup</button>
+    <span class="gem-chip" title="Powered by Gemini">◆ Gemini</span>
+    <button id="btnShare" class="tb-btn share-btn">Share</button>
+    <span class="avatar" title="You">P</span>
+  </div>
+</header>
+
+<aside id="toolbar">
+  <button class="tool" data-tool="link"  title="Add link card (YouTube / TikTok / Instagram / website)">🔗</button>
+  <button class="tool" data-tool="text"  title="Add text note">T</button>
+  <button class="tool" data-tool="image" title="Add image">🖼️</button>
+  <button class="tool" data-tool="voice" title="Add voice note">🎤</button>
+  <button class="tool" data-tool="chat"  title="Add Poppy Chat card">💬</button>
+  <button class="tool" data-tool="group" title="Add group">📁</button>
+  <div class="tool-hint">Tip: paste any link with Ctrl/⌘+V</div>
+</aside>
+
+<main id="canvas">
+  <div id="world">
+    <svg id="links" width="8000" height="8000"></svg>
+    <!-- cards + groups are rendered here by app.js -->
+  </div>
+  <div id="zoomctl">
+    <button id="zoomOut" title="Zoom out">−</button>
+    <button id="zoomReset" title="Reset view">⌂</button>
+    <button id="zoomIn" title="Zoom in">+</button>
+  </div>
+  <div id="connectBanner" class="hidden">Connect mode: click a card or group to link it to the chat — or click the chat again to stop.</div>
+</main>
+
+<input type="file" id="fileImage" accept="image/*" class="hidden" />
+<div id="toast" class="hidden"></div>
+
+<script>
+'use strict';
+/* Poppy clone v1 — visual content board. All state in localStorage. */
+
+/* ============================== State ============================== */
+const LS_KEY = 'poppyClone.v1';
+let state = null;
+let zTop = 10;
+let connectChatId = null; // transient, not persisted
+let lastDragDist = 0;
+
+function uid() {
+  return 'id' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+}
+
+function save() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+  } catch (e) {
+    toast('Storage is full — large images/audio may not persist.');
+  }
+}
+let saveTimer = null;
+function saveSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 250);
+}
+
+function newBoard(name) {
+  return { id: uid(), name: name || 'Untitled board', items: [], connections: [], pan: { x: 76, y: 16 }, zoom: 1 };
+}
+
+function seedState() {
+  const b = newBoard('Content System Demo');
+  const gVoice = { id: uid(), type: 'group', x: 90, y: 90, w: 370, h: 300, title: 'MY VOICE' };
+  const gViral = { id: uid(), type: 'group', x: 90, y: 440, w: 370, h: 260, title: 'VIRAL EXAMPLES' };
+  const tVoice = {
+    id: uid(), type: 'text', x: 112, y: 148, w: 326, h: 150, title: 'My style notes', groupId: gVoice.id,
+    body: "My tone: friendly, direct, beginner-friendly. I explain things step by step, use simple words, and share honest opinions. Signature phrases: 'check this out', 'let me show you', 'don't worry — it's simpler than it looks.'",
+  };
+  const tViral = {
+    id: uid(), type: 'text', x: 112, y: 498, w: 326, h: 130, title: 'Example video notes', groupId: gViral.id,
+    body: 'Paste YouTube / TikTok links of videos that performed well in your niche into this group — the chat will learn their angles, hooks and structure.',
+  };
+  const tIdeas = {
+    id: uid(), type: 'text', x: 520, y: 90, w: 300, h: 160, title: 'Ideas', groupId: null,
+    body: 'Next video: how to grow a channel from zero. Angle: what I wish I knew at 100 subscribers.',
+  };
+  const chat = { id: uid(), type: 'chat', x: 520, y: 300, w: 400, h: 480, title: 'Poppy Chat', groupId: null, messages: [] };
+  b.items = [gVoice, gViral, tVoice, tViral, tIdeas, chat];
+  b.connections = [
+    { from: gVoice.id, to: chat.id },
+    { from: gViral.id, to: chat.id },
+  ];
+  return { boards: [b], activeBoardId: b.id, voiceProfile: null };
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.boards && parsed.boards.length) return parsed;
+    }
+  } catch (e) { /* fall through to seed */ }
+  const s = seedState();
+  state = s;
+  save();
+  return s;
+}
+
+function board() {
+  return state.boards.find((b) => b.id === state.activeBoardId) || state.boards[0];
+}
+function itemById(id) {
+  return board().items.find((i) => i.id === id) || null;
+}
+function membersOf(groupId) {
+  return board().items.filter((i) => i.groupId === groupId && i.type !== 'group');
+}
+
+/* ============================== DOM refs ============================== */
+const canvasEl = document.getElementById('canvas');
+const worldEl = document.getElementById('world');
+const linksEl = document.getElementById('links');
+const boardSelect = document.getElementById('boardSelect');
+const boardNameInput = document.getElementById('boardName');
+const toastEl = document.getElementById('toast');
+
+let toastTimer = null;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+}
+
+/* ============================== View (pan / zoom) ============================== */
+function applyView() {
+  const b = board();
+  worldEl.style.transform = `translate(${b.pan.x}px, ${b.pan.y}px) scale(${b.zoom})`;
+}
+function viewCenter() {
+  const b = board();
+  return {
+    x: (canvasEl.clientWidth / 2 - b.pan.x) / b.zoom,
+    y: (canvasEl.clientHeight / 2 - b.pan.y) / b.zoom,
+  };
+}
+function zoomBy(factor, cx, cy) {
+  const b = board();
+  const rect = canvasEl.getBoundingClientRect();
+  const px = (cx == null ? rect.width / 2 : cx);
+  const py = (cy == null ? rect.height / 2 : cy);
+  const wx = (px - b.pan.x) / b.zoom;
+  const wy = (py - b.pan.y) / b.zoom;
+  b.zoom = Math.min(2.2, Math.max(0.25, b.zoom * factor));
+  b.pan.x = px - wx * b.zoom;
+  b.pan.y = py - wy * b.zoom;
+  applyView();
+  saveSoon();
+}
+document.getElementById('zoomIn').addEventListener('click', () => zoomBy(1.2));
+document.getElementById('zoomOut').addEventListener('click', () => zoomBy(1 / 1.2));
+document.getElementById('zoomReset').addEventListener('click', () => {
+  const b = board();
+  b.zoom = 1; b.pan = { x: 76, y: 16 };
+  applyView(); saveSoon();
+});
+canvasEl.addEventListener('wheel', (e) => {
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    const rect = canvasEl.getBoundingClientRect();
+    zoomBy(e.deltaY < 0 ? 1.08 : 1 / 1.08, e.clientX - rect.left, e.clientY - rect.top);
+  }
+}, { passive: false });
+
+/* Pan by dragging empty canvas */
+canvasEl.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.card') || e.target.closest('.group') || e.target.closest('#zoomctl') || e.target.closest('.link-x')) return;
+  const b = board();
+  const startX = e.clientX, startY = e.clientY;
+  const pan0 = { ...b.pan };
+  canvasEl.setPointerCapture(e.pointerId);
+  function move(ev) {
+    b.pan.x = pan0.x + (ev.clientX - startX);
+    b.pan.y = pan0.y + (ev.clientY - startY);
+    applyView();
+  }
+  function up() {
+    canvasEl.removeEventListener('pointermove', move);
+    canvasEl.removeEventListener('pointerup', up);
+    saveSoon();
+  }
+  canvasEl.addEventListener('pointermove', move);
+  canvasEl.addEventListener('pointerup', up);
+});
+
+/* ============================== Rendering ============================== */
+function platformOf(url) {
+  const u = (url || '').toLowerCase();
+  if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
+  if (u.includes('tiktok.com')) return 'tiktok';
+  if (u.includes('instagram.com')) return 'instagram';
+  return 'web';
+}
+const PLATFORM_META = {
+  youtube: { icon: '▶️', label: 'YouTube', head: 'head-link-yt' },
+  tiktok: { icon: '🎵', label: 'TikTok', head: 'head-link-tt' },
+  instagram: { icon: '📸', label: 'Instagram', head: 'head-link-ig' },
+  web: { icon: '🌐', label: 'Website', head: 'head-link-web' },
+};
+
+function el(tag, cls, text) {
+  const d = document.createElement(tag);
+  if (cls) d.className = cls;
+  if (text != null) d.textContent = text;
+  return d;
+}
+
+function makeHead(item, icon, headCls, defaultTitle) {
+  const head = el('div', 'card-head ' + (headCls || ''));
+  const ic = el('span', 'picon', icon || '');
+  head.appendChild(ic);
+  const title = document.createElement('input');
+  title.className = 'title';
+  title.value = item.title || defaultTitle || '';
+  title.spellcheck = false;
+  title.addEventListener('input', () => { item.title = title.value; saveSoon(); });
+  title.addEventListener('change', () => { save(); renderLinks(); renderBadges(); });
+  head.appendChild(title);
+  if (item.groupId && item.type !== 'group') {
+    const g = itemById(item.groupId);
+    if (g) {
+      const badge = el('span', 'group-badge', '▣ ' + (g.title || 'Group'));
+      badge.dataset.badgeFor = g.id;
+      head.appendChild(badge);
+    }
+  }
+  const x = el('button', 'card-x', '×');
+  x.title = 'Delete';
+  x.addEventListener('click', (e) => { e.stopPropagation(); deleteItem(item.id); });
+  head.appendChild(x);
+  return head;
+}
+
+function renderBadges() {
+  document.querySelectorAll('.group-badge').forEach((b) => {
+    const g = itemById(b.dataset.badgeFor);
+    if (g) b.textContent = '▣ ' + (g.title || 'Group');
+  });
+}
+
+function bodyTextarea(item, placeholder) {
+  const ta = document.createElement('textarea');
+  ta.value = item.body || '';
+  ta.placeholder = placeholder || '';
+  ta.spellcheck = false;
+  ta.addEventListener('input', () => { item.body = ta.value; saveSoon(); });
+  return ta;
+}
+
+function renderItem(item) {
+  if (item.type === 'group') return renderGroup(item);
+  const card = el('div', 'card card-' + item.type);
+  card.dataset.id = item.id;
+  card.style.left = item.x + 'px';
+  card.style.top = item.y + 'px';
+  card.style.width = (item.w || 300) + 'px';
+  if (item.h) card.style.height = item.h + 'px';
+  card.style.zIndex = 2;
+
+  let head;
+  const body = el('div', 'card-body');
+
+  if (item.type === 'link') {
+    const meta = PLATFORM_META[item.platform || 'web'];
+    head = makeHead(item, meta.icon, meta.head, meta.label + ' link');
+    if (item.thumb) {
+      const img = document.createElement('img');
+      img.className = 'thumb'; img.src = item.thumb; img.alt = '';
+      body.appendChild(img);
+    }
+    body.appendChild(bodyTextarea(item, 'Transcript / notes for the AI…'));
+    const m = el('div', 'meta');
+    const a = document.createElement('a');
+    a.href = item.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = item.url;
+    m.appendChild(a);
+    body.appendChild(m);
+  } else if (item.type === 'text') {
+    head = makeHead(item, 'T', 'head-text', 'Text');
+    body.appendChild(bodyTextarea(item, "Enter text or type '/' for commands…"));
+  } else if (item.type === 'image') {
+    head = makeHead(item, '🖼️', '', 'Image');
+    body.style.padding = '0';
+    if (item.dataUrl) {
+      const img = document.createElement('img');
+      img.className = 'full'; img.src = item.dataUrl; img.alt = item.title || '';
+      body.appendChild(img);
+    }
+  } else if (item.type === 'voice') {
+    head = makeHead(item, '🎤', 'head-voice', 'Voice note');
+    const wave = el('div', 'wavebar');
+    let seedN = item.id.length * 7;
+    for (let i = 0; i < 30; i++) {
+      seedN = (seedN * 31 + 17) % 997;
+      const bar = document.createElement('i');
+      bar.style.height = (5 + (seedN % 21)) + 'px';
+      wave.appendChild(bar);
+    }
+    body.appendChild(wave);
+    const controls = el('div', 'voice-controls');
+    const recBtn = el('button', '', item.audio ? '● Re-record' : '● Record');
+    recBtn.addEventListener('click', () => toggleRecord(item, recBtn));
+    controls.appendChild(recBtn);
+    body.appendChild(controls);
+    if (item.audio) {
+      const audio = document.createElement('audio');
+      audio.controls = true; audio.src = item.audio;
+      body.appendChild(audio);
+    }
+    body.appendChild(bodyTextarea(item, 'Transcript — type or paste what the note says…'));
+  } else if (item.type === 'voiceprofile') {
+    head = makeHead(item, '✦', 'head-voiceprofile', 'Voice Profile');
+    const p = el('div', '', item.body || '');
+    p.style.whiteSpace = 'pre-wrap';
+    body.appendChild(p);
+  } else if (item.type === 'chat') {
+    head = makeHead(item, '💬', 'head-chat', 'Poppy Chat');
+    card.appendChild(head);
+    card.appendChild(buildChatBody(item));
+    attachDrag(head, item, false);
+    attachItemClick(card, item);
+    return card;
+  }
+
+  card.appendChild(head);
+  card.appendChild(body);
+  attachDrag(head, item, false);
+  attachItemClick(card, item);
+  return card;
+}
+
+function renderGroup(item) {
+  const g = el('div', 'group');
+  g.dataset.id = item.id;
+  g.style.left = item.x + 'px';
+  g.style.top = item.y + 'px';
+  g.style.width = (item.w || 360) + 'px';
+  g.style.height = (item.h || 260) + 'px';
+  g.style.zIndex = 1;
+  const head = el('div', 'group-head');
+  head.appendChild(el('span', '', '📁'));
+  const title = document.createElement('input');
+  title.value = item.title || 'GROUP';
+  title.spellcheck = false;
+  title.addEventListener('input', () => { item.title = title.value; saveSoon(); });
+  title.addEventListener('change', () => { save(); renderBadges(); });
+  head.appendChild(title);
+  const x = el('button', 'card-x', '×');
+  x.title = 'Delete group';
+  x.addEventListener('click', (e) => { e.stopPropagation(); deleteItem(item.id); });
+  head.appendChild(x);
+  g.appendChild(head);
+  attachDrag(head, item, true);
+  attachItemClick(g, item);
+  return g;
+}
+
+function renderBoard() {
+  // wipe rendered items (keep the svg)
+  worldEl.querySelectorAll('.card, .group').forEach((n) => n.remove());
+  const b = board();
+  // groups first so cards sit above
+  b.items.filter((i) => i.type === 'group').forEach((i) => worldEl.appendChild(renderItem(i)));
+  b.items.filter((i) => i.type !== 'group').forEach((i) => worldEl.appendChild(renderItem(i)));
+  boardNameInput.value = b.name;
+  refreshBoardSelect();
+  applyView();
+  renderLinks();
+}
+
+function refreshBoardSelect() {
+  boardSelect.innerHTML = '';
+  state.boards.forEach((b) => {
+    const opt = document.createElement('option');
+    opt.value = b.id; opt.textContent = b.name;
+    if (b.id === state.activeBoardId) opt.selected = true;
+    boardSelect.appendChild(opt);
+  });
+}
+
+/* ============================== Connections ============================== */
+function itemAnchorRight(item) {
+  return { x: item.x + (item.w || 300), y: item.y + (item.h || 200) / 2 };
+}
+function itemAnchorLeft(item) {
+  return { x: item.x, y: item.y + (item.h || 200) / 2 };
+}
+function renderLinks() {
+  const b = board();
+  linksEl.innerHTML = '';
+  const NS = 'http://www.w3.org/2000/svg';
+  b.connections.forEach((conn) => {
+    const from = itemById(conn.from);
+    const to = itemById(conn.to);
+    if (!from || !to) return;
+    const a = itemAnchorRight(from);
+    const c = itemAnchorLeft(to);
+    const bend = Math.max(60, Math.abs(c.x - a.x) / 2);
+    const d = `M ${a.x} ${a.y} C ${a.x + bend} ${a.y}, ${c.x - bend} ${c.y}, ${c.x} ${c.y}`;
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'link-g');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    g.appendChild(path);
+    const mx = (a.x + c.x) / 2, my = (a.y + c.y) / 2;
+    const xg = document.createElementNS(NS, 'g');
+    xg.setAttribute('class', 'link-x');
+    xg.setAttribute('transform', `translate(${mx}, ${my})`);
+    const circle = document.createElementNS(NS, 'circle');
+    circle.setAttribute('r', '10');
+    const txt = document.createElementNS(NS, 'text');
+    txt.setAttribute('y', '4.5');
+    txt.textContent = '×';
+    xg.appendChild(circle); xg.appendChild(txt);
+    xg.addEventListener('pointerdown', (e) => e.stopPropagation());
+    xg.addEventListener('click', (e) => {
+      e.stopPropagation();
+      b.connections = b.connections.filter((x) => !(x.from === conn.from && x.to === conn.to));
+      save(); renderLinks(); refreshConnCounts();
+    });
+    g.appendChild(xg);
+    linksEl.appendChild(g);
+  });
+}
+function refreshConnCounts() {
+  document.querySelectorAll('.card-chat').forEach((cardEl) => {
+    const item = itemById(cardEl.dataset.id);
+    const label = cardEl.querySelector('.conn-count');
+    if (item && label) {
+      const n = board().connections.filter((c) => c.to === item.id).length;
+      label.textContent = n ? `${n} connected` : 'nothing connected';
+    }
+  });
+}
+
+/* Connect-mode click handling */
+function attachItemClick(elm, item) {
+  elm.addEventListener('click', () => {
+    if (!connectChatId || lastDragDist > 6) return;
+    if (item.id === connectChatId) { setConnectMode(null); return; }
+    if (item.type === 'chat') { toast('Connect sources and groups to a chat — not other chats.'); return; }
+    const b = board();
+    const exists = b.connections.some((c) => c.from === item.id && c.to === connectChatId);
+    if (!exists) {
+      b.connections.push({ from: item.id, to: connectChatId });
+      save(); renderLinks(); refreshConnCounts();
+      toast('Connected "' + (item.title || item.type) + '" to the chat.');
+    }
+  });
+}
+function setConnectMode(chatId) {
+  connectChatId = chatId;
+  document.getElementById('connectBanner').classList.toggle('hidden', !chatId);
+  document.querySelectorAll('.connect-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.chatId === chatId);
+    btn.textContent = btn.dataset.chatId === chatId ? '✓ Connecting…' : '＋ Connect sources';
+  });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') setConnectMode(null);
+});
+
+/* ============================== Dragging ============================== */
+function attachDrag(handle, item, isGroup) {
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('input, textarea, button, select, audio, a')) return;
+    e.preventDefault();
+    const b = board();
+    const z = b.zoom;
+    const startX = e.clientX, startY = e.clientY;
+    const orig = { x: item.x, y: item.y };
+    const memberOrig = isGroup
+      ? membersOf(item.id).map((m) => ({ m, x: m.x, y: m.y }))
+      : [];
+    const elm = handle.closest('.card, .group');
+    if (elm) elm.style.zIndex = ++zTop;
+    lastDragDist = 0;
+    handle.setPointerCapture(e.pointerId);
+
+    function move(ev) {
+      const dx = (ev.clientX - startX) / z;
+      const dy = (ev.clientY - startY) / z;
+      lastDragDist = Math.max(lastDragDist, Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY));
+      item.x = orig.x + dx;
+      item.y = orig.y + dy;
+      if (elm) { elm.style.left = item.x + 'px'; elm.style.top = item.y + 'px'; }
+      memberOrig.forEach(({ m, x, y }) => {
+        m.x = x + dx; m.y = y + dy;
+        const mel = worldEl.querySelector(`[data-id="${m.id}"]`);
+        if (mel) { mel.style.left = m.x + 'px'; mel.style.top = m.y + 'px'; }
+      });
+      renderLinks();
+    }
+    function up() {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      if (!isGroup) updateMembership(item);
+      save(); renderLinks(); renderBadges();
+      if (!isGroup) renderBoard();
+    }
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+  });
+}
+
+function updateMembership(item) {
+  if (item.type === 'group' || item.type === 'voiceprofile') return;
+  const cx = item.x + (item.w || 300) / 2;
+  const cy = item.y + (item.h || 200) / 2;
+  let found = null;
+  board().items.filter((i) => i.type === 'group').forEach((g) => {
+    if (cx >= g.x && cx <= g.x + (g.w || 360) && cy >= g.y && cy <= g.y + (g.h || 260)) found = g;
+  });
+  item.groupId = found ? found.id : null;
+}
+
+function deleteItem(id) {
+  const b = board();
+  const item = itemById(id);
+  if (!item) return;
+  if (item.type === 'group') {
+    b.items.forEach((i) => { if (i.groupId === id) i.groupId = null; });
+  }
+  b.items = b.items.filter((i) => i.id !== id);
+  b.connections = b.connections.filter((c) => c.from !== id && c.to !== id);
+  if (connectChatId === id) setConnectMode(null);
+  save(); renderBoard();
+}
+
+/* ============================== Chat ============================== */
+const CHIPS = [
+  { label: 'Get Key Insights', prompt: 'Get the key insights from everything connected to this chat. List the strongest patterns, hooks and ideas, with the source each came from.' },
+  { label: 'Generate Titles', prompt: 'Generate 10 punchy, click-worthy titles based on the connected sources.' },
+  { label: 'Generate Script', prompt: 'Write a full script based on the connected sources, matching the brand voice in the context. Include a strong hook, timed sections, and a call to action.' },
+  { label: 'Summarize', prompt: 'Summarize everything connected to this chat: what each source says and the main takeaways.' },
+];
+
+function buildChatBody(item) {
+  const wrap = el('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+  wrap.style.flex = '1';
+  wrap.style.minHeight = '0';
+
+  const connRow = el('div', 'chat-connect-row');
+  const cbtn = el('button', 'connect-btn', '＋ Connect sources');
+  cbtn.dataset.chatId = item.id;
+  cbtn.addEventListener('click', () => setConnectMode(connectChatId === item.id ? null : item.id));
+  connRow.appendChild(cbtn);
+  const n = board().connections.filter((c) => c.to === item.id).length;
+  connRow.appendChild(el('span', 'conn-count', n ? `${n} connected` : 'nothing connected'));
+  wrap.appendChild(connRow);
+
+  const msgs = el('div', 'chat-messages');
+  wrap.appendChild(msgs);
+  renderMessagesInto(msgs, item);
+
+  const chips = el('div', 'chat-chips');
+  CHIPS.forEach((chip) => {
+    const c = el('button', 'chip', chip.label);
+    c.addEventListener('click', () => sendChat(item, chip.prompt));
+    chips.appendChild(c);
+  });
+  wrap.appendChild(chips);
+
+  const composer = el('div', 'chat-composer');
+  const ta = document.createElement('textarea');
+  ta.placeholder = 'Ask anything or press / for actions';
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      const v = ta.value.trim();
+      if (v) { ta.value = ''; sendChat(item, v); }
+    }
+  });
+  const send = el('button', 'send-btn', '↑');
+  send.title = 'Send';
+  send.addEventListener('click', () => {
+    const v = ta.value.trim();
+    if (v) { ta.value = ''; sendChat(item, v); }
+  });
+  composer.appendChild(ta);
+  composer.appendChild(send);
+  wrap.appendChild(composer);
+  return wrap;
+}
+
+function renderMessagesInto(container, item) {
+  container.innerHTML = '';
+  (item.messages || []).forEach((m) => {
+    const d = el('div', 'msg ' + m.role + (m.thinking ? ' thinking' : '') + (m.error ? ' error' : ''), m.text);
+    container.appendChild(d);
+  });
+  container.scrollTop = container.scrollHeight;
+}
+function refreshChatMessages(item) {
+  const cardEl = worldEl.querySelector(`[data-id="${item.id}"]`);
+  if (!cardEl) return;
+  const msgs = cardEl.querySelector('.chat-messages');
+  if (msgs) renderMessagesInto(msgs, item);
+}
+
+function contextFor(item) {
+  const blocks = [];
+  const addItem = (it) => {
+    const title = it.title || it.type;
+    let body = it.body || '';
+    if (it.type === 'link') body = (it.url ? it.url + '\n' : '') + body;
+    blocks.push(`### ${title} (${it.type})\n${body}`);
+  };
+  board().connections.filter((c) => c.to === item.id).forEach((c) => {
+    const src = itemById(c.from);
+    if (!src) return;
+    if (src.type === 'group') {
+      blocks.push(`## Group: ${src.title || 'Group'}`);
+      membersOf(src.id).forEach(addItem);
+    } else {
+      addItem(src);
+    }
+  });
+  let ctx = blocks.join('\n\n');
+  if (state.voiceProfile) {
+    ctx = `## Brand Voice Profile\n${state.voiceProfile}\n\n` + ctx;
+  }
+  return ctx.slice(0, 6000);
+}
+
+async function callChat(prompt, context) {
+  const key = localStorage.getItem('poppyGeminiKey');
+  if (!key) throw new Error('NOKEY');
+  const sys = 'You are the writing assistant inside a visual content board. Use the provided board context (sources, notes, brand voice) in your answer.';
+  const text = (context ? 'BOARD CONTEXT:\n' + context + '\n\n' : '') + 'USER REQUEST:\n' + prompt;
+  const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ parts: [{ text }] }] }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + resp.status));
+  const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+  return parts.map((p) => p.text || '').join('');
+}
+
+async function sendChat(item, prompt) {
+  if (!item.messages) item.messages = [];
+  item.messages.push({ role: 'user', text: prompt });
+  const thinking = { role: 'ai', text: 'Thinking…', thinking: true };
+  item.messages.push(thinking);
+  refreshChatMessages(item);
+  try {
+    const text = await callChat(prompt, contextFor(item));
+    thinking.text = text || '(no reply)';
+    delete thinking.thinking;
+  } catch (err) {
+    thinking.text = err.message === 'NOKEY' ? 'AI is not set up yet. Tap the \u{1F511} AI Setup button at the top, paste your free Gemini key (from aistudio.google.com \u2192 Get API key), and ask me again. The key stays only on this device.' : 'Error: ' + err.message;
+    thinking.error = true;
+    delete thinking.thinking;
+  }
+  save();
+  refreshChatMessages(item);
+}
+
+/* ============================== Voice recording ============================== */
+const recorders = {}; // itemId -> {recorder, chunks, stream, btn}
+async function toggleRecord(item, btn) {
+  const active = recorders[item.id];
+  if (active) {
+    active.recorder.stop();
+    return;
+  }
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    toast('Voice recording is not supported in this browser.');
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const recorder = new MediaRecorder(stream);
+    const chunks = [];
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      delete recorders[item.id];
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+      const reader = new FileReader();
+      reader.onload = () => {
+        item.audio = reader.result;
+        save(); renderBoard();
+        toast('Voice note saved. Add its transcript so the AI can use it.');
+      };
+      reader.readAsDataURL(blob);
+    };
+    recorders[item.id] = { recorder, chunks, stream };
+    recorder.start();
+    btn.textContent = '■ Stop';
+    btn.classList.add('recording');
+  } catch (e) {
+    toast('Microphone access was blocked.');
+  }
+}
+
+/* ============================== Adding items ============================== */
+function addItem(item) {
+  board().items.push(item);
+  save(); renderBoard();
+  return item;
+}
+function dropPos(w, h) {
+  const c = viewCenter();
+  return { x: Math.round(c.x - w / 2 + (Math.random() * 60 - 30)), y: Math.round(c.y - h / 2 + (Math.random() * 60 - 30)) };
+}
+
+function createLinkCard(url, x, y) {
+  const platform = platformOf(url);
+  const pos = (x == null) ? dropPos(300, 210) : { x, y };
+  const item = {
+    id: uid(), type: 'link', x: pos.x, y: pos.y, w: 300, h: 210,
+    title: PLATFORM_META[platform].label + ' link', body: '', url, thumb: null, platform, groupId: null,
+  };
+  addItem(item);
+  if (platform === 'youtube') {
+    fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent(url) + '&format=json')
+      .then((r) => r.json())
+      .then((data) => {
+        const it = itemById(item.id);
+        if (!it) return;
+        if (data.title) it.title = data.title;
+        if (data.thumbnail_url) { it.thumb = data.thumbnail_url; it.h = 320; }
+        if (!it.body) it.body = '(Add the transcript or your notes for this video here \u2014 the AI reads this.)';
+        save(); renderBoard();
+      })
+      .catch(() => { /* card stays a plain link card */ });
+  }
+  return item;
+}
+
+function addChatCard() {
+  const pos = dropPos(400, 480);
+  return addItem({ id: uid(), type: 'chat', x: pos.x, y: pos.y, w: 400, h: 480, title: 'Poppy Chat', groupId: null, messages: [] });
+}
+
+const fileImage = document.getElementById('fileImage');
+fileImage.addEventListener('change', () => {
+  const file = fileImage.files && fileImage.files[0];
+  fileImage.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const pos = dropPos(300, 240);
+    addItem({ id: uid(), type: 'image', x: pos.x, y: pos.y, w: 300, h: 240, title: file.name.replace(/\.[^.]+$/, ''), body: '', dataUrl: reader.result, groupId: null });
+  };
+  reader.readAsDataURL(file);
+});
+
+document.querySelectorAll('#toolbar .tool').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const tool = btn.dataset.tool;
+    if (tool === 'link') {
+      const url = window.prompt('Paste a link (YouTube, TikTok, Instagram, or any website):');
+      if (url && url.trim()) createLinkCard(url.trim());
+    } else if (tool === 'text') {
+      const pos = dropPos(300, 200);
+      addItem({ id: uid(), type: 'text', x: pos.x, y: pos.y, w: 300, h: 200, title: 'Text', body: '', groupId: null });
+    } else if (tool === 'image') {
+      fileImage.click();
+    } else if (tool === 'voice') {
+      const pos = dropPos(300, 230);
+      addItem({ id: uid(), type: 'voice', x: pos.x, y: pos.y, w: 300, h: 230, title: 'Voice note', body: '', audio: null, groupId: null });
+    } else if (tool === 'chat') {
+      addChatCard();
+    } else if (tool === 'group') {
+      const pos = dropPos(380, 280);
+      addItem({ id: uid(), type: 'group', x: pos.x, y: pos.y, w: 380, h: 280, title: 'NEW GROUP' });
+    }
+  });
+});
+
+/* Paste a link anywhere on the board */
+document.addEventListener('paste', (e) => {
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  if (text && /^https?:\/\/\S+$/.test(text.trim())) {
+    e.preventDefault();
+    createLinkCard(text.trim());
+    toast('Link card added.');
+  }
+});
+
+/* ============================== Boards ============================== */
+boardSelect.addEventListener('change', () => {
+  state.activeBoardId = boardSelect.value;
+  setConnectMode(null);
+  save(); renderBoard();
+});
+boardNameInput.addEventListener('input', () => {
+  board().name = boardNameInput.value;
+  saveSoon();
+  refreshBoardSelect();
+});
+document.getElementById('btnNewBoard').addEventListener('click', () => {
+  const b = newBoard('Board ' + (state.boards.length + 1));
+  state.boards.push(b);
+  state.activeBoardId = b.id;
+  b.items.push({ id: uid(), type: 'chat', x: 420, y: 160, w: 400, h: 480, title: 'Poppy Chat', groupId: null, messages: [] });
+  setConnectMode(null);
+  save(); renderBoard();
+  toast('New board created.');
+});
+
+/* ============================== Share ============================== */
+document.getElementById('btnShare').addEventListener('click', async () => {
+  const b = board();
+  const lines = [`Poppy board: ${b.name}`, ''];
+  const groups = b.items.filter((i) => i.type === 'group');
+  const loose = b.items.filter((i) => i.type !== 'group' && !i.groupId);
+  if (groups.length) {
+    lines.push('Groups:');
+    groups.forEach((g) => {
+      const members = membersOf(g.id).map((m) => m.title || m.type).join(', ') || 'empty';
+      lines.push(`- ${g.title}: ${members}`);
+    });
+    lines.push('');
+  }
+  if (loose.length) {
+    lines.push('Cards:');
+    loose.forEach((i) => lines.push(`- [${i.type}] ${i.title || ''}`));
+    lines.push('');
+  }
+  lines.push(`Connections: ${b.connections.length}`);
+  if (state.voiceProfile) lines.push('Brand voice profile: saved ✓');
+  const text = lines.join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Board summary copied to clipboard.');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast('Board summary copied to clipboard.'); }
+    catch { toast('Copy failed — your browser blocked it.'); }
+    ta.remove();
+  }
+});
+
+/* ============================== Brand voice ============================== */
+document.getElementById('btnVoice').addEventListener('click', async () => {
+  const g = board().items.find((i) => i.type === 'group' && (i.title || '').trim().toLowerCase() === 'my voice');
+  if (!g) {
+    toast('First add a group, name it "My Voice", and drop your content into it.');
+    return;
+  }
+  const members = membersOf(g.id);
+  if (!members.length) {
+    toast('The "My Voice" group is empty — add some of your content first.');
+    return;
+  }
+  const context = members.map((m) => `### ${m.title || m.type} (${m.type})\n${m.body || ''}`).join('\n\n').slice(0, 6000);
+  toast('Analysing your voice…');
+  try {
+    const text = await callChat(
+      'Describe my voice based on the content in the context. Return a structured voice profile with exactly these sections: Tone / Pacing & Structure / Language Style / Personality Traits — each with 2-4 short traits, quoting my actual phrases as examples where possible. End with one short paragraph on what my voice is best suited for.',
+      context
+    );
+    state.voiceProfile = text;
+    // create or update the pinned Voice Profile card
+    let card = board().items.find((i) => i.type === 'voiceprofile');
+    if (card) {
+      card.body = text;
+    } else {
+      const pos = dropPos(360, 320);
+      card = { id: uid(), type: 'voiceprofile', x: pos.x, y: pos.y, w: 360, h: 320, title: 'Voice Profile', body: text, groupId: null };
+      board().items.push(card);
+    }
+    save(); renderBoard();
+    toast('Voice profile saved — every chat now uses it.');
+  } catch (err) {
+    toast('Voice analysis failed: ' + err.message);
+  }
+});
+
+/* ============================== Init ============================== */
+state = load();
+renderBoard();
+
+
+/* ============================== AI key setup (Space edition) ============================== */
+const btnKey = document.getElementById('btnKey');
+if (btnKey) {
+  btnKey.addEventListener('click', () => {
+    const cur = localStorage.getItem('poppyGeminiKey') || '';
+    const v = prompt('Paste your free Gemini API key (from aistudio.google.com \u2192 Get API key). It is stored only on this device.', cur);
+    if (v !== null) {
+      if (v.trim()) { localStorage.setItem('poppyGeminiKey', v.trim()); toast('AI key saved \u2014 chats are live.'); }
+      else { localStorage.removeItem('poppyGeminiKey'); toast('AI key cleared.'); }
+    }
+  });
+}
+
+</script>
+</body>
+</html>
