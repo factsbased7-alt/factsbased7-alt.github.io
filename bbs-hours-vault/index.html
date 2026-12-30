@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="BBS Hours Vault — One-time purchase offline licensure hours tracker for California AMFT and APCC trainees and associates. Track 3,000 hours, 1,750+ direct hours, 104 weeks, and 52 individual supervision weeks with automatic red BBS compliance flags." />
+  <title>BBS Hours Vault — Offline California AMFT &amp; APCC Licensure Hours Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f5c5c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --surface: #ffffff;
+      --surface-subtle: #faf9f6;
+      --border: #e3e0d6;
+      --border-strong: #cfcbb9;
+      --ink: #172026;
+      --ink-secondary: #4a5562;
+      --ink-muted: #6e7b89;
+
+      --accent: #0f5c5c;
+      --accent-hover: #0b4747;
+      --accent-soft: #e6f2f1;
+      --accent-border: #b6d8d6;
+
+      --success: #156d42;
+      --success-bg: #eaf6ef;
+      --success-border: #b7e1c9;
+
+      --danger: #b91c1c;
+      --danger-strong: #991b1b;
+      --danger-bg: #fef2f2;
+      --danger-border: #f5bcbc;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --shadow-xs: 0 1px 2px rgba(23, 32, 38, 0.04);
+      --shadow-sm: 0 4px 16px rgba(23, 32, 38, 0.06), 0 1px 3px rgba(23, 32, 38, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Navigation */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(246, 245, 240, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 64px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 750;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink-secondary);
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover { color: var(--ink); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 650;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:hover {
+      background: #f1efe7;
+      border-color: #b7b3a1;
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      padding: 8px 14px;
+      font-size: 13.5px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 56px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 40px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(32px, 4.4vw, 46px);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+
+    .hero-lead {
+      margin: 0 0 24px;
+      font-size: 16.5px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+      max-width: 540px;
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .trust-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .trust-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Interactive Demo Card in Hero */
+    .demo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .demo-head {
+      padding: 14px 18px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .demo-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .demo-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .demo-body {
+      padding: 18px;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .preset-btn:hover,
+    .preset-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .demo-inputs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .field input {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font: inherit;
+      font-size: 13.5px;
+      background: #ffffff;
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .audit-box {
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      border: 1px solid var(--success-border);
+      background: var(--success-bg);
+      color: var(--success);
+      font-size: 13px;
+    }
+
+    .audit-box.flagged {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+      color: var(--danger-strong);
+    }
+
+    .audit-nums {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .audit-stat {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px;
+      color: var(--ink);
+    }
+
+    .audit-stat small {
+      display: block;
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .audit-stat strong {
+      font-size: 13px;
+    }
+
+    .audit-list {
+      margin: 0;
+      padding-left: 17px;
+      font-weight: 600;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    /* Sections */
+    .section {
+      padding: 56px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-head {
+      max-width: 640px;
+      margin-bottom: 30px;
+    }
+
+    .section-head h2 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 750;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-size: 15.5px;
+    }
+
+    /* Features */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .feature-card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .feature-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    /* Comparison Table */
+    .compare-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow-x: auto;
+      box-shadow: var(--shadow-xs);
+    }
+
+    table.compare {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    table.compare th,
+    table.compare td {
+      padding: 13px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.compare th {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-secondary);
+      background: var(--surface-subtle);
+    }
+
+    table.compare th.highlight,
+    table.compare td.highlight {
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    table.compare tbody tr:last-child td { border-bottom: none; }
+
+    /* Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      max-width: 860px;
+    }
+
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: var(--shadow-xs);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .price-card.featured {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .price-tier {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    .price-amount {
+      margin: 8px 0 4px;
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .price-amount span {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .price-desc {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .price-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .price-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .check-mark {
+      color: var(--success);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* FAQ */
+    .faq-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    details.faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+
+    details.faq-item summary {
+      font-weight: 700;
+      font-size: 14.5px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    details.faq-item p {
+      margin: 10px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    /* Footer */
+    .footer {
+      padding: 28px 0 44px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .footer p {
+      margin: 0;
+      max-width: 840px;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid,
+      .feature-grid,
+      .pricing-grid,
+      .faq-list {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .nav-links { display: none; }
+      .hero { padding: 40px 0 44px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        BBS Hours Vault
+      </a>
+      <nav class="nav-links" aria-label="Page sections">
+        <a href="#features">Features</a>
+        <a href="#compare">Compare</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a href="#pricing" class="btn btn-primary btn-sm">Get Vault &mdash; $24</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">For California AMFT &amp; APCC Trainees &amp; Associates</div>
+          <h1>Track all 3,000 BBS hours &mdash; without a $70/year subscription.</h1>
+          <p class="hero-lead">
+            A clean, single-file offline tracker that lives on your computer. Log weekly hours in 30 seconds, catch California BBS cap and supervision-ratio mistakes in real time, encrypt your log with AES-256-GCM, and print supervisor-ready summaries.
+          </p>
+          <div class="hero-cta">
+            <a href="#pricing" class="btn btn-primary">Download Now &mdash; $24 One-Time</a>
+            <a href="#compare" class="btn">See How It Compares</a>
+          </div>
+          <div class="trust-strip">
+            <span class="trust-item">&#10003; One-time purchase (no renewal fees)</span>
+            <span class="trust-item">&#10003; 100% offline &amp; private</span>
+            <span class="trust-item">&#10003; Mac, Windows &amp; Chromebook</span>
+          </div>
+        </div>
+
+        <!-- Live Interactive BBS Red-Flag Preview -->
+        <aside class="demo-card" aria-label="Interactive BBS Compliance Demo">
+          <div class="demo-head">
+            <div>
+              <div class="demo-title">Try the Live BBS Red-Flag Check</div>
+              <div class="demo-sub">Test a sample week below &mdash; same engine as the full vault</div>
+            </div>
+          </div>
+          <div class="demo-body">
+            <div class="preset-row">
+              <button type="button" class="preset-btn active" data-preset="ratio">Missed 2nd Sup Unit</button>
+              <button type="button" class="preset-btn" data-preset="over40">Over 40h Cap</button>
+              <button type="button" class="preset-btn" data-preset="compliant">Compliant Week</button>
+            </div>
+            <div class="demo-inputs">
+              <div class="field">
+                <label for="demoDirect">Direct Client (hrs)</label>
+                <input type="number" id="demoDirect" class="tabular" min="0" max="100" step="0.25" value="12" />
+              </div>
+              <div class="field">
+                <label for="demoNonClin">Non-Clinical (hrs)</label>
+                <input type="number" id="demoNonClin" class="tabular" min="0" max="100" step="0.25" value="10" />
+              </div>
+              <div class="field">
+                <label for="demoIndiv">Indiv Supervision (hrs)</label>
+                <input type="number" id="demoIndiv" class="tabular" min="0" max="40" step="0.25" value="1" />
+              </div>
+              <div class="field">
+                <label for="demoGroup">Group Supervision (hrs)</label>
+                <input type="number" id="demoGroup" class="tabular" min="0" max="40" step="0.25" value="0" />
+              </div>
+            </div>
+
+            <div class="audit-box flagged" id="demoAuditBox">
+              <div class="audit-nums tabular">
+                <div class="audit-stat"><small>Week Total</small><strong id="demoTotalVal">23 / 40h</strong></div>
+                <div class="audit-stat"><small>Supervision</small><strong id="demoSupVal">1 / 6h</strong></div>
+                <div class="audit-stat"><small>Sup Units</small><strong id="demoUnitsVal">1 / 2 req</strong></div>
+              </div>
+              <ul class="audit-list" id="demoFeedback">
+                <li>Direct hours (12h) exceed 10h, requiring 2 supervision units (earned 1).</li>
+              </ul>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built specifically for California BBS rules</h2>
+          <p>Every counter and warning maps directly to what AMFT and APCC associates actually need to monitor over 104+ weeks.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <h3>AMFT &amp; APCC Tracks + Stage Tags</h3>
+            <p>Toggle between AMFT and APCC in one click. Tracks 3,000 total hours, 1,750+ direct hours, 1,250 non-clinical cap, 104 supervised weeks, <strong>52 individual/triadic weeks</strong>, and AMFT's 1,300 pre-grad Trainee cap.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Automatic Red Warning Flags</h3>
+            <p>Instant alerts before and after saving if a week exceeds 40 total hours (even across multiple sites), exceeds 6 supervision hours, or misses the supervision ratio (1 unit/wk; 2 units when direct &gt; 10 hrs).</p>
+          </article>
+          <article class="feature-card">
+            <h3>Print Supervisor Summary</h3>
+            <p>Filter by work site or date range and print (or Save as PDF) a clean, formal experience summary with site totals, weekly audit flags, and trainee/supervisor signature lines.</p>
+          </article>
+          <article class="feature-card">
+            <h3>100% Offline &amp; Zero-Cloud</h3>
+            <p>Lives as a single HTML file on your computer with a strict zero-network Content Security Policy. No accounts, no monthly bills, no third-party servers storing your career history.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Optional AES-256-GCM Vault Lock</h3>
+            <p>Sharing a clinic laptop? Turn on Vault Lock to encrypt local storage and exported backups using native browser AES-256-GCM (PBKDF2-SHA-256, 600,000 iterations) with inactivity auto-lock.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Portable Tamper-Checked Backups</h3>
+            <p>Export a <code>.json</code> (or <code>.encrypted.json</code>) backup anytime with SHA-256 integrity verification so you can back up to iCloud/Google Drive or move laptops in seconds.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison -->
+    <section class="section" id="compare">
+      <div class="container">
+        <div class="section-head">
+          <h2>Save $150+ over your associateship</h2>
+          <p>Most associates take 2.5 to 3.5 years to reach 3,000 hours. Paying a recurring subscription just to add up weekly numbers adds up fast.</p>
+        </div>
+
+        <div class="compare-wrap">
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th class="highlight">BBS Hours Vault</th>
+                <th>Cloud Trackers (e.g. TrackYourHours)</th>
+                <th>Etsy / Google Sheets</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>3-Year Cost</td>
+                <td class="highlight tabular">$24 once</td>
+                <td class="tabular">$180 &ndash; $270 ($60&ndash;$90/yr)</td>
+                <td class="tabular">$15 &ndash; $30 once</td>
+              </tr>
+              <tr>
+                <td>Live BBS Red Warning Flags (&gt;40h, &gt;6h sup, &gt;10h direct ratio)</td>
+                <td class="highlight">Automatic &amp; real-time</td>
+                <td>Yes</td>
+                <td>Easy to break formulas</td>
+              </tr>
+              <tr>
+                <td>52-Week Individual/Triadic Milestone</td>
+                <td class="highlight">Built in</td>
+                <td>Yes</td>
+                <td>Usually manual</td>
+              </tr>
+              <tr>
+                <td>100% Offline &amp; Zero Account Lock-In</td>
+                <td class="highlight">Yes (single HTML file)</td>
+                <td>No (cloud login required)</td>
+                <td>Depends on spreadsheet app</td>
+              </tr>
+              <tr>
+                <td>Optional AES-256-GCM Encryption</td>
+                <td class="highlight">Built in (no plugins)</td>
+                <td>Server-managed</td>
+                <td>No</td>
+              </tr>
+              <tr>
+                <td>Supervisor Print Summary + Signature Lines</td>
+                <td class="highlight">1-click print / PDF</td>
+                <td>Yes</td>
+                <td>Awkward page breaks</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section class="section" id="pricing">
+      <div class="container">
+        <div class="section-head">
+          <h2>Simple, one-time pricing</h2>
+          <p>Instant <code>.zip</code> download containing <code>bbs-hours-vault.html</code> and the 1-page Quick Start &amp; Backup Guide PDF.</p>
+        </div>
+
+        <div class="pricing-grid">
+          <div class="price-card featured">
+            <div>
+              <div class="price-tier">Individual Associate</div>
+              <div class="price-amount tabular">$24 <span>one-time</span></div>
+              <p class="price-desc">For one California AMFT or APCC trainee/associate tracking all 3,000 hours.</p>
+              <ul class="price-list">
+                <li><span class="check-mark">&#10003;</span> Full offline <code>bbs-hours-vault.html</code> (v1.1)</li>
+                <li><span class="check-mark">&#10003;</span> AMFT &amp; APCC toggle + 52-week indiv sup &amp; Trainee cap</li>
+                <li><span class="check-mark">&#10003;</span> AES-256-GCM Vault Lock &amp; encrypted JSON backups</li>
+                <li><span class="check-mark">&#10003;</span> 1-page Quick Start &amp; Monthly Backup Guide PDF</li>
+                <li><span class="check-mark">&#10003;</span> Free v1.x updates if California BBS caps change</li>
+              </ul>
+            </div>
+            <!-- Replace href below with your Gumroad / Lemon Squeezy / Etsy checkout URL -->
+            <a href="https://casapixelprints.gumroad.com/l/bbs-hours-vault?variant=OzUkS45IELyDx5bIUXI8JQ%3D%3D" class="btn btn-primary" data-checkout="individual" id="btnBuyIndividual">Get Individual Vault &mdash; $24</a>
+          </div>
+
+          <div class="price-card">
+            <div>
+              <div class="price-tier">Supervisor / Group Practice</div>
+              <div class="price-amount tabular">$69 <span>one-time</span></div>
+              <p class="price-desc">For clinical supervisors, clinics, and practicum sites equipping up to 20 associates.</p>
+              <ul class="price-list">
+                <li><span class="check-mark">&#10003;</span> Everything in the Individual Associate package</li>
+                <li><span class="check-mark">&#10003;</span> Team distribution license for up to 20 trainees/associates</li>
+                <li><span class="check-mark">&#10003;</span> Consistent Print Supervisor Summary format for faster weekly sign-off</li>
+                <li><span class="check-mark">&#10003;</span> Zero clinic IT setup &mdash; runs offline in any browser</li>
+                <li><span class="check-mark">&#10003;</span> Free v1.x updates for your whole cohort</li>
+              </ul>
+            </div>
+            <!-- Replace href below with your Gumroad / Lemon Squeezy / Etsy checkout URL -->
+            <a href="https://casapixelprints.gumroad.com/l/bbs-hours-vault?variant=KEwrn8A-gJD9uJIxriVPGA%3D%3D" class="btn" data-checkout="practice" id="btnBuyPractice">Get Practice Pack (Up to 20) &mdash; $69</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <h2>Frequently asked questions</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>How do I open and use it after downloading?</summary>
+            <p>Unzip the download, move <code>bbs-hours-vault.html</code> into a safe folder (like Documents), double-click it to open in Chrome, Safari, Edge, or Firefox, and bookmark the tab. No installation or Wi-Fi required.</p>
+          </details>
+
+          <details class="faq-item" open>
+            <summary>What if I clear my browser cache or get a new laptop?</summary>
+            <p>Click <strong>Export (.json)</strong> once a month (takes 2 seconds) and save the backup file to iCloud, Google Drive, or a USB drive. On a new browser or computer, click <strong>Import</strong> to restore your full history instantly.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Should I enter client names or PHI?</summary>
+            <p>No &mdash; never enter client names or Protected Health Information (PHI) in any licensure hours tracker. BBS Hours Vault only tracks aggregate weekly hour totals, work site names, and supervisor notes, and never transmits data over the internet.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Is this an official California BBS form?</summary>
+            <p>No. BBS Hours Vault is an independent personal tracking companion and is not affiliated with the California Board of Behavioral Sciences (BBS). Use the Print Supervisor Summary to review your week with your supervisor, then transfer verified totals onto official BBS Weekly Summary of Experience Hours forms.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>
+        <strong>Disclaimer:</strong> BBS Hours Vault is a personal offline tracking tool and does not constitute legal, licensing, or regulatory advice. It is not affiliated with the California Board of Behavioral Sciences (BBS). Licensure regulations may change; always confirm hour limits, supervision ratios, and official paperwork directly with your clinical supervisor and the California BBS.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const PRESETS = {
+        ratio: { direct: 12, nonClin: 10, indiv: 1, group: 0 },
+        over40: { direct: 24, nonClin: 15, indiv: 2, group: 2 },
+        compliant: { direct: 14, nonClin: 12, indiv: 1, group: 2 }
+      };
+
+      const directEl = document.getElementById('demoDirect');
+      const nonClinEl = document.getElementById('demoNonClin');
+      const indivEl = document.getElementById('demoIndiv');
+      const groupEl = document.getElementById('demoGroup');
+      const box = document.getElementById('demoAuditBox');
+      const totalVal = document.getElementById('demoTotalVal');
+      const supVal = document.getElementById('demoSupVal');
+      const unitsVal = document.getElementById('demoUnitsVal');
+      const feedback = document.getElementById('demoFeedback');
+      const presetBtns = Array.from(document.querySelectorAll('.preset-btn'));
+
+      function num(el) {
+        const v = parseFloat(el.value);
+        return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0;
+      }
+
+      function updateDemo() {
+        const d = num(directEl);
+        const nc = num(nonClinEl);
+        const ind = num(indivEl);
+        const grp = num(groupEl);
+        const sup = Math.round((ind + grp) * 100) / 100;
+        const total = Math.round((d + nc + sup) * 100) / 100;
+        const req = total > 0 ? (d > 10 ? 2 : 1) : 0;
+        const earned = Math.floor(ind + 1e-9) + Math.floor((grp + 1e-9) / 2);
+
+        totalVal.textContent = `${total} / 40h`;
+        supVal.textContent = `${sup} / 6h`;
+        unitsVal.textContent = `${earned} / ${req} req`;
+
+        const flags = [];
+        if (total > 40 + 1e-9) flags.push(`Weekly total (${total}h) exceeds the 40-hour California BBS cap.`);
+        if (sup > 6 + 1e-9) flags.push(`Supervision total (${sup}h) exceeds the 6-hour weekly cap.`);
+        if (req > 0 && earned < req) {
+          flags.push(d > 10
+            ? `Direct hours (${d}h) exceed 10h, requiring 2 supervision units (earned ${earned}).`
+            : `Requires at least 1 supervision unit (1h indiv or 2h group; earned ${earned}).`);
+        }
+
+        box.classList.toggle('flagged', flags.length > 0);
+        while (feedback.firstChild) feedback.removeChild(feedback.firstChild);
+
+        if (flags.length > 0) {
+          flags.forEach((msg) => {
+            const li = document.createElement('li');
+            li.textContent = msg;
+            feedback.appendChild(li);
+          });
+        } else if (total > 0) {
+          const li = document.createElement('li');
+          li.textContent = `Compliant week — meets 40h cap, 6h supervision cap, and ${req}-unit supervision ratio.`;
+          feedback.appendChild(li);
+        } else {
+          const li = document.createElement('li');
+          li.textContent = 'Enter weekly hours above to test live BBS compliance checks.';
+          feedback.appendChild(li);
+        }
+      }
+
+      [directEl, nonClinEl, indivEl, groupEl].forEach((el) => {
+        el.addEventListener('input', () => {
+          presetBtns.forEach((b) => b.classList.remove('active'));
+          updateDemo();
+        });
+      });
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.getAttribute('data-preset')];
+          if (!p) return;
+          directEl.value = p.direct;
+          nonClinEl.value = p.nonClin;
+          indivEl.value = p.indiv;
+          groupEl.value = p.group;
+          presetBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          updateDemo();
+        });
+      });
+
+      updateDemo();
+    })();
+  </script>
+</body>
+</html>
